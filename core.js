@@ -43,11 +43,33 @@
 
   // "Name / Nickname" is one answer with two accepted spellings; the first is shown.
   const list = prompt => Object.entries(prompt.answers).flatMap(([points, names]) => names.map(entry => ({
-    points: +points, name: entry.split(' / ')[0].trim(), spellings: entry.split(' / ').map(clean),
+    points: +points, name: entry.split(' / ')[0].trim(), spellings: entry.split(' / ').map(clean), titles: entry.split(' / '),
     words: [...new Set(entry.split(/[\s/-]+/).map(clean))].filter(w => w.length > 3) })));
 
   const digits = text => text.replace(/\P{N}/gu, '');
   const slack = length => length < 4 ? 0 : length < 6 ? 1 : length < 9 ? 2 : 3;
+
+  // How many typos apart two spellings are, or Infinity when they are not the same word.
+  function gap(a, b) {
+    const size = Math.min(a.length, b.length), d = distance(a, b);
+    // People rarely miss the first letter, and it is what tells short names apart.
+    return d > slack(size) || digits(a) !== digits(b) || (a[0] !== b[0] && (d > 1 || size < 6)) ? Infinity : d;
+  }
+
+  const FILLER = new Set(['the', 'an', 'of', 'to', 'and', 'in', 'on', 'for', 'my', 'me', 'by', 'who', 'is', 'it', 'no', 'album']);
+  const keywords = text => text.split(/[^\p{L}\p{M}\p{N}']+/u).map(clean).filter(w => (w.length > 1 || /\p{N}/u.test(w)) && !FILLER.has(w));
+
+  // For titles people half remember: most of the words is enough, in any order and with extra words around them.
+  function halfRemembered(all, guess) {
+    const typed = keywords(guess), has = (words, word) => words.some(w => gap(w, word) < Infinity);
+    const share = title => {
+      const words = keywords(title), hits = words.filter(w => has(typed, w)).length;
+      if (hits === words.length && words.join('').length > 2) return 1;
+      return hits > 1 && (hits / words.length >= .6 || typed.every(w => has(words, w))) ? hits / words.length : 0;
+    };
+    const ranked = all.map(a => [Math.max(...a.titles.map(share)), a]).sort((a, b) => b[0] - a[0]);
+    return ranked[0][0] > (ranked[1]?.[0] ?? 0) ? ranked[0][1] : null;
+  }
 
   function findAnswer(prompt, guess) {
     // Words that never change the answer.
@@ -63,14 +85,11 @@
       // One word is enough when no other answer uses it, like a surname.
       const own = a.words.filter(w => !all.some(b => b !== a && b.words.includes(w)));
       for (const s of [...a.spellings, ...own]) {
-        const size = Math.min(s.length, typed.length), d = distance(typed, s);
-        if (d >= far || d > slack(size) || digits(s) !== digits(typed)) continue;
-        // People rarely miss the first letter, and it is what tells short names apart.
-        if (s[0] !== typed[0] && (d > 1 || size < 6)) continue;
-        far = d; best = a;
+        const d = gap(typed, s);
+        if (d < far) { far = d; best = a; }
       }
     }
-    return best;
+    return best ?? (prompt.loose ? halfRemembered(all, guess) : null);
   }
 
   function problems(data) {
