@@ -1,7 +1,7 @@
 // Every sound in the game. Short effects are synthesised here, long ones are files in sound/.
 const Sound = (() => {
   // Loudness per file: they were recorded at very different levels.
-  const FILES = { ambience: 2.4, splash: .75, fanfare: .8, whale: 8, surface: 1.4 };
+  const FILES = { ambience: 2.4, splash: .75, fanfare: .8, surface: 1.4 };
   let ctx, out, hiss, rumble, muted = false;
   const clips = {};
   try { muted = localStorage.getItem('muted') === '1'; } catch { /* storage blocked: start with sound on */ }
@@ -67,7 +67,6 @@ const Sound = (() => {
     count() { const hz = 900 + Math.random() * 120; tone('square', hz, hz, .025, .025); },
     drop(i) { tone('triangle', 660 - i * 40, 330 - i * 20, .12, .12); },
     blub() { const k = .8 + Math.random() * .5; tone('sine', 260 * k, 720 * k, .13, .3); tone('sine', 380 * k, 900 * k, .1, .16, .09); },
-    whale() { clip('whale'); },
   };
   return {
     play(name, arg) { if (ctx && !muted) EFFECTS[name](arg); },

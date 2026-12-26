@@ -26,7 +26,7 @@
   }
 
   const clean = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-    .replace(/&/g, ' and ').replace(/^\s*(the|an?)\s+/, '').replace(/[^\p{L}\p{N}]/gu, '');
+    .replace(/&/g, ' and ').replace(/\$/g, 's').replace(/¥/g, 'y').replace(/^\s*(the|an?)\s+/, '').replace(/[^\p{L}\p{N}]/gu, '');
 
   function distance(a, b) {
     let row = Array.from({ length: b.length + 1 }, (_, i) => i), before;
@@ -75,7 +75,7 @@
 
   function problems(data) {
     const found = [];
-    if (data.prompts?.length !== 8) found.push(`need exactly 8 prompts, found ${data.prompts?.length ?? 0}`);
+    if (!data.prompts?.length) found.push('no prompts');
     (data.prompts ?? []).forEach((p, i) => {
       const at = `prompt ${i + 1}`;
       if (!p.prompt?.trim()) found.push(`${at}: the question is empty`);
