@@ -93,7 +93,7 @@
   .verdict { font-size:24px; color:var(--gold); }
   .rule { display:flex; align-items:center; gap:12px; margin:30px 0 14px; }
   .rule::after { content:""; flex:1; border-top:1px dashed #7d93b859; }
-  .log { display:grid; grid-template-columns:36px repeat(7,1fr); height:240px; background:repeating-linear-gradient(#0000 0 59px,#7d93b833 59px 60px); margin-bottom:22px; }
+  .log { display:grid; grid-template-columns:36px repeat(8,1fr); height:240px; background:repeating-linear-gradient(#0000 0 59px,#7d93b833 59px 60px); margin-bottom:22px; }
   .log > div { position:relative; }
   .log .axis { font-size:13px; color:var(--drift); display:flex; flex-direction:column; justify-content:space-between; }
   .log .rope { position:absolute; left:50%; top:0; width:1px; background:var(--tier); }
@@ -132,7 +132,7 @@
   <div class="title" id="title">
     <h1>LUCRILLION</h1>
     <p>How well do you know me?</p>
-    <small>7 prompts · 25 seconds each · rarer answers sink deeper</small>
+    <small>8 prompts · 25 seconds each · rarer answers sink deeper</small>
   </div>
 
   <div class="card panel" id="card" hidden><p class="label" id="cardcount"></p><h2 id="question"></h2><p>▼ rarer answers sink deeper ▼</p></div>
@@ -214,9 +214,9 @@ for (const t of Object.values(TIERS)) {
   box.getContext('2d').drawImage(t.sprite, (side - t.sprite.width) >> 1, (side - t.sprite.height) >> 1);
   t.icon = box.toDataURL();
 }
-const RANKS = [[0, 10, 'Plankton. Have we met?'], [151, 30, 'Schooler. We wave in the hallway.'], [251, 60, 'Rare. Actual friend.'], [351, 85, 'Deep cut. You listen when I talk.'], [450, 100, 'One in a lucrillion. Are you me?']];
+const RANKS = [[0, 10, 'Plankton. Have we met?'], [172, 30, 'Schooler. We wave in the hallway.'], [286, 60, 'Rare. Actual friend.'], [401, 85, 'Deep cut. You listen when I talk.'], [514, 100, 'One in a lucrillion. Are you me?']];
 const MARKERS = [[60, 'small talk'], [200, 'most sunlight stops here'], [332, 'scuba record: 332m'], [520, 'you have my number'], [760, 'inside jokes start here'], [1000, 'THE MIDNIGHT ZONE'], [1450, 'you know my order'], [1950, "you've met my playlists"], [2600, "you've seen me at 02:00"], [3200, 'you know the real story'],
-  [3800, 'the Titanic is down here'], [4000, 'THE ABYSSAL ZONE'], [4700, 'you could do my impression'], [5400, 'you have blackmail material'], [6000, 'THE HADAL ZONE'], [6500, 'you know too much'], [7000, 'the trench floor. are you me?']];
+  [3800, 'the Titanic is down here'], [4000, 'THE ABYSSAL ZONE'], [4700, 'you could do my impression'], [5400, 'you have blackmail material'], [6000, 'THE HADAL ZONE'], [7000, 'you know too much'], [8000, 'the trench floor. are you me?']];
 
 const boat = sprite(['............f.....','..........fffm....','........fffffm....','.........ffffm....','.............m....','.............m....','.............m....','.............m....','..........hhhhhhh.','...........hwhwh..','...........hwhwh..','...........hhhhh......hhhh','.hh........hhhhh.....hhhh.','hhhhhhhhhhhhhhhhhhhhhhhh..','.hhhhhhhhhhhhhhhhhhhhhh...','..hhhhhhhhhhhhhhhhhhhh....','...hhhhhhhhhhhhhhhhhh.....'], { f:'#ff5d8f', m:'#10263a', h:'#10263a', w:'#5fa3ad' });
 const fish = sprite(['a...aaaaaa..','aa.aaaaaaaa.','aaaaaaaaaaaa','aa.aaaaaaaa.','a...aaaaaa..'], { a:'#061322' });
@@ -350,14 +350,14 @@ function show(name) {
   $('mute').hidden = name === 'done';
 }
 function hud() {
-  $('score').textContent = score(); $('count').textContent = `PROMPT ${round + 1} OF 7`; $('chips').replaceChildren(...game.prompts.map((_, i) => {
+  $('score').textContent = score(); $('count').textContent = `PROMPT ${round + 1} OF ${game.prompts.length}`; $('chips').replaceChildren(...game.prompts.map((_, i) => {
     const chip = document.createElement('i'); if (dives[i]) chip.style.background = TIERS[dives[i].points].colour; else if (i === round) chip.className = 'now'; return chip;
   }));
 }
 function start() { round = 0; dives = []; missed = []; view.depth = view.cam = 0; ask(); }
 function ask() {
   show('prompt'); hud();
-  $('cardcount').textContent = `Prompt ${round + 1} of 7`; $('question').textContent = game.prompts[round].prompt;
+  $('cardcount').textContent = `Prompt ${round + 1} of ${game.prompts.length}`; $('question').textContent = game.prompts[round].prompt;
   $('answer').value = ''; $('answer').focus();
   deadline = performance.now() + SECONDS * 1000; lastTick = SECONDS;
 }
@@ -384,11 +384,11 @@ function land(hit) {
   const tier = TIERS[hit.points];
   $('landed').style.setProperty('--tier', tier.colour); $('tiericon').src = tier.icon; $('tiername').textContent = tier.name; $('said').textContent = hit.name ? `“${hit.name}”` : '';
   $('pts').textContent = `+${hit.points} PTS`; $('sank').textContent = `sink ${(hit.points * METRES_PER_POINT).toLocaleString('en')}m`; $('tierline').textContent = tier.line;
-  $('next').textContent = round === 6 ? 'SEE DIVE LOG ▼' : 'DESCEND ▼';
+  $('next').textContent = round === game.prompts.length - 1 ? 'SEE DIVE LOG ▼' : 'DESCEND ▼';
   show('landed'); hud(); $('next').focus();
   if (hit.points === 100) beep(523, 659, 784, 1047, 1319); else if (hit.points) beep(392, 523 + hit.points * 3); else beep(200, 150, 110);
 }
-$('next').onclick = () => { if (round === 6) finish(); else { round++; ask(); } };
+$('next').onclick = () => { if (round === game.prompts.length - 1) finish(); else { round++; ask(); } };
 $('begin').onclick = start; $('again').onclick = start;
 
 const make = (tag, className, content) => { const e = document.createElement(tag); if (className) e.className = className; if (content != null) e.textContent = content; return e; };
@@ -406,7 +406,7 @@ function finish() {
   $('copy').textContent = 'COPY RESULT'; $('copy').focus({ preventScroll: true });
 }
 $('copy').onclick = async () => {
-  const total = score(), line = `LUCRILLION ${total}/700 (-${(total * METRES_PER_POINT).toLocaleString('en')}m)\n${dives.map(d => TIERS[d.points].emoji).join('')}\n${$('verdict').textContent}`;
+  const total = score(), line = `LUCRILLION ${total}/${dives.length * 100} (-${(total * METRES_PER_POINT).toLocaleString('en')}m)\n${dives.map(d => TIERS[d.points].emoji).join('')}\n${$('verdict').textContent}`;
   try { await navigator.clipboard.writeText(line); $('copy').textContent = 'COPIED'; } catch { prompt('Copy your result:', line); }
 };
 

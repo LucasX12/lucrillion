@@ -75,7 +75,7 @@
 
   function problems(data) {
     const found = [];
-    if (data.prompts?.length !== 7) found.push(`need exactly 7 prompts, found ${data.prompts?.length ?? 0}`);
+    if (data.prompts?.length !== 8) found.push(`need exactly 8 prompts, found ${data.prompts?.length ?? 0}`);
     (data.prompts ?? []).forEach((p, i) => {
       const at = `prompt ${i + 1}`;
       if (!p.prompt?.trim()) found.push(`${at}: the question is empty`);
