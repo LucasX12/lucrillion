@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#050a14">
+<title>Lucrillion</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+<style>
+  :root { --abyss:#050a14; --panel:#101d33; --line:#1b3050; --foam:#e8f1ff; --drift:#8fa5ca; --pink:#ff5d8f; --cyan:#4de3ff; --gold:#ffd166;
+    --step:polygon(0 10px,5px 10px,5px 5px,10px 5px,10px 0,calc(100% - 10px) 0,calc(100% - 10px) 5px,calc(100% - 5px) 5px,calc(100% - 5px) 10px,100% 10px,100% calc(100% - 10px),calc(100% - 5px) calc(100% - 10px),calc(100% - 5px) calc(100% - 5px),calc(100% - 10px) calc(100% - 5px),calc(100% - 10px) 100%,10px 100%,10px calc(100% - 5px),5px calc(100% - 5px),5px calc(100% - 10px),0 calc(100% - 10px)); }
+  * { box-sizing:border-box; margin:0; }
+  html, body { height:100%; overflow:hidden; background:var(--abyss); }
+  body { font:20px/1.2 VT323, ui-monospace, Menlo, monospace; color:var(--foam); }
+  button, input { font:inherit; color:inherit; border:0; border-radius:0; }
+  button { cursor:pointer; }
+  :focus-visible { outline:2px solid var(--foam); outline-offset:5px; }
+  [hidden] { display:none !important; }
+  #root { position:relative; height:100%; overflow:hidden; }
+  #sea { position:absolute; inset:0; width:100%; height:100%; }
+  #root::after { content:""; position:absolute; inset:0; z-index:30; pointer-events:none;
+    background:repeating-linear-gradient(0deg,#0000001f 0 1px,#0000 1px 3px), radial-gradient(at 50% 45%,#0000 60%,#02040a66 100%); }
+  .panel { background:var(--panel); clip-path:var(--step); }
+  .label { font-size:13px; letter-spacing:.3em; color:var(--drift); text-transform:uppercase; }
+
+  .hud { position:absolute; z-index:10; top:8px; left:50%; width:min(700px,100% - 20px); transform:translateX(-50%); display:flex; justify-content:space-between; align-items:flex-start; }
+  .pod { width:120px; height:64px; padding:10px 14px; line-height:1; }
+  .pod .label { display:block; }
+  .pod b { display:block; font-weight:400; font-size:30px; margin-top:2px; color:var(--cyan); text-shadow:0 0 9px #4de3ff80; }
+  .pod.right { text-align:right; }
+  .pod.right b { color:var(--pink); text-shadow:0 0 9px #ff5d8f80; }
+  .chips { display:flex; gap:3px; margin:15px 0 5px; justify-content:center; }
+  .chips i { width:14px; height:14px; background:#16233d; box-shadow:0 0 0 1px var(--abyss); }
+  .chips i.now { background:var(--pink); outline:2px solid var(--abyss); }
+  .count { font-size:12px; text-align:center; color:#3c547e; letter-spacing:.2em; }
+  #root[data-deep] .count { color:var(--drift); }
+  #mute { position:absolute; z-index:12; top:82px; left:min(50% + 414px, 100% - 46px); width:38px; height:30px; background:#101d33d9; color:var(--drift); box-shadow:inset 0 0 0 2px #0a1424; font-size:14px; }
+
+  .title { position:absolute; z-index:5; top:15%; width:100%; text-align:center; padding:0 12px; }
+  h1 { font-weight:400; font-size:clamp(58px,15vw,124px); line-height:.85; letter-spacing:.04em; color:#f4fbff; text-shadow:-4px 3px 0 var(--pink), 4px -3px 0 var(--cyan); }
+  .title p { margin-top:18px; font-size:clamp(20px,5vw,30px); letter-spacing:.26em; color:#0f87a6; text-transform:uppercase; }
+  .title small { display:block; margin-top:14px; font-size:19px; letter-spacing:.08em; color:#4a628e; }
+
+  .card { position:absolute; z-index:9; top:24%; left:50%; width:min(480px,100% - 24px); transform:translateX(-50%); padding:26px 26px 24px; }
+  .card .label { color:var(--pink); font-size:15px; }
+  .card h2 { font-weight:400; font-size:clamp(28px,7vw,35px); margin:12px 0; text-shadow:0 0 10px #e8f1ff59; }
+  .card p:last-child { font-size:15px; letter-spacing:.12em; color:var(--drift); }
+
+  .pill { position:absolute; z-index:9; top:38%; left:50%; transform:translate(-50%,-10px); max-width:calc(100% - 40px); padding:14px 18px; font-size:26px; color:#c3d3ee; text-transform:uppercase; overflow-wrap:anywhere; }
+  .landed { position:absolute; z-index:9; top:25%; left:50%; width:min(560px,100% - 24px); transform:translateX(-50%); text-align:center; }
+  .landed img, .rank img { image-rendering:pixelated; }
+  .landed img { width:84px; height:84px; }
+  .landed h2 { font-weight:400; font-size:clamp(32px,9vw,46px); letter-spacing:.12em; color:var(--tier); text-shadow:0 4px 0 var(--abyss), 0 0 18px var(--tier); }
+  .landed .said { font-size:26px; margin:14px 0; overflow-wrap:anywhere; }
+  .landed .pts { font-size:26px; }
+  .landed .pts b { font-weight:400; color:var(--tier); }
+  .landed .line { margin-top:14px; font-size:18px; letter-spacing:.08em; color:#a9bcdc; }
+
+  .dock { position:absolute; z-index:10; bottom:0; width:100%; padding:34px 12px calc(22px + env(safe-area-inset-bottom)); background:linear-gradient(#050a1400,#050a14eb 30%); }
+  .dock > * { width:min(604px,100%); margin:0 auto; }
+  .dock form { display:flex; gap:12px; align-items:center; }
+  .timer { flex:none; width:64px; height:64px; border-radius:50%; display:grid; place-items:center; font-size:25px; color:var(--cyan); box-shadow:inset 0 0 0 2px #1d3b5c, inset 0 0 0 10px #0a1628, inset 0 0 0 11px #1d3b5c; background:#0a1628; position:relative; }
+  .timer::before { content:""; position:absolute; inset:2px; border-radius:50%; background:conic-gradient(#4de3ff00 300deg,#4de3ff59 360deg); animation:sweep 2.4s linear infinite; }
+  @keyframes sweep { to { transform:rotate(1turn); } }
+  .field { position:relative; flex:1; min-width:0; }
+  .field input { width:100%; height:58px; padding:0 12px; font-size:25px; background:#0a1424; box-shadow:inset 0 0 0 2px #2b7f99; outline:0; caret-color:var(--pink); }
+  .field input:focus { box-shadow:inset 0 0 0 2px var(--cyan); }
+  .field input::placeholder { color:#6d83aa; opacity:1; }
+  .fuse { position:absolute; left:0; bottom:-8px; width:100%; height:4px; background:var(--cyan); transform-origin:left; }
+  .hot .timer { color:var(--pink); }
+  .hot .fuse { background:var(--pink); }
+  .go { flex:none; height:54px; padding:0 18px; color:var(--abyss); background:var(--pink); letter-spacing:.14em; font-size:21px; box-shadow:0 0 0 2px var(--abyss),0 3px 0 2px #7d1d3c,0 0 16px #ff5d8f73; }
+  .go:active, .big:active { transform:translateY(2px); }
+  .go:disabled { opacity:.6; cursor:wait; }
+  .note { min-height:24px; margin-bottom:10px !important; text-align:center; color:var(--gold); letter-spacing:.06em; }
+  .big { display:block; padding:20px 30px; font-size:26px; letter-spacing:.16em; background:var(--panel); box-shadow:inset 0 0 0 3px var(--cyan),inset 0 0 0 6px var(--abyss),0 0 18px #4de3ff4d; }
+  .big:hover { background:#1a2d4e; }
+  .dock .next { width:auto; min-width:190px; }
+  .shake { animation:shake .3s steps(4); }
+  @keyframes shake { 25% { transform:translateX(-7px); } 75% { transform:translateX(7px); } }
+  details { margin-bottom:16px !important; color:#a9bcdc; font-size:18px; letter-spacing:.05em; }
+  summary { cursor:pointer; letter-spacing:.18em; font-size:16px; }
+  details ul { padding:10px 0 0 22px; display:grid; gap:4px; }
+
+  .results { position:absolute; inset:0; z-index:20; overflow-y:auto; background:#050a14e0; padding:28px 16px 48px; }
+  .results > div { width:min(460px,100%); margin:0 auto; }
+  .results header { display:flex; justify-content:space-between; align-items:center; }
+  .results header strong { font-weight:400; font-size:32px; text-shadow:-2px 1px 0 var(--pink),2px -1px 0 var(--cyan); }
+  .total { display:flex; align-items:baseline; gap:16px; margin:12px 0 4px; font-size:96px; line-height:1; }
+  .total span { font-size:22px; color:var(--cyan); }
+  .verdict { font-size:24px; color:var(--gold); }
+  .rule { display:flex; align-items:center; gap:12px; margin:30px 0 14px; }
+  .rule::after { content:""; flex:1; border-top:1px dashed #7d93b859; }
+  .log { display:grid; grid-template-columns:36px repeat(7,1fr); height:240px; background:repeating-linear-gradient(#0000 0 59px,#7d93b833 59px 60px); margin-bottom:22px; }
+  .log > div { position:relative; }
+  .log .axis { font-size:13px; color:var(--drift); display:flex; flex-direction:column; justify-content:space-between; }
+  .log .rope { position:absolute; left:50%; top:0; width:1px; background:var(--tier); }
+  .log img { position:absolute; left:50%; width:22px; height:22px; margin:-11px; image-rendering:pixelated; }
+  .log small { position:absolute; bottom:-20px; width:100%; text-align:center; font-size:14px; color:var(--drift); }
+  .rows { list-style:none; padding:0; }
+  .rows li { display:flex; justify-content:space-between; gap:14px; padding:10px 0; border-bottom:1px solid #1b2c47; }
+  .rows small { display:block; font-size:16px; color:var(--drift); }
+  .rows span { overflow-wrap:anywhere; }
+  .rows b { font-weight:400; color:var(--tier); }
+  .rank li { justify-content:flex-start; align-items:center; color:var(--drift); }
+  .rank img { width:22px; height:22px; }
+  .rank b { width:76px; flex:none; }
+  .rank .me { color:var(--foam); }
+  .missed { margin-top:18px; color:var(--drift); font-size:18px; overflow-wrap:anywhere; }
+  .ends { display:flex; gap:14px; margin-top:28px; }
+  .ends .go { flex:1; }
+  .ends .again { height:54px; padding:0 18px; background:var(--panel); letter-spacing:.12em; box-shadow:0 0 0 2px var(--abyss),0 0 0 4px var(--line); }
+
+  @media (max-width:600px) { .pod { width:88px; height:52px; padding:9px 11px; } .pod b { font-size:23px; } .pod .label { font-size:10px; } .card { top:20%; } #mute { top:68px; } .dock form { gap:8px; } .title { top:13%; } .big { font-size:23px; padding:18px 10px; } }
+  @media (max-height:560px) { .card { top:70px; padding:14px 22px; } .card h2 { margin:4px 0; } .landed { top:70px; } .landed img { width:44px; height:44px; } .landed .said, .landed .line { margin:4px 0; } .title { top:6%; } }
+  @media (prefers-reduced-motion:reduce) { *, *::before { animation:none !important; } }
+</style>
+</head>
+<body>
+<div id="root">
+  <canvas id="sea" aria-hidden="true"></canvas>
+
+  <div class="hud" id="hud" hidden>
+    <div class="pod panel"><span class="label">Depth</span><b id="depth">0m</b></div>
+    <div><div class="chips" id="chips" aria-hidden="true"></div><p class="count" id="count"></p></div>
+    <div class="pod right panel"><span class="label">Score</span><b id="score">0</b></div>
+  </div>
+  <button id="mute" type="button" aria-pressed="false" aria-label="Mute sound">♪</button>
+
+  <div class="title" id="title">
+    <h1>LUCRILLION</h1>
+    <p>How well do you know me?</p>
+    <small>7 prompts · 25 seconds each · rarer answers sink deeper</small>
+  </div>
+
+  <div class="card panel" id="card" hidden><p class="label" id="cardcount"></p><h2 id="question"></h2><p>▼ rarer answers sink deeper ▼</p></div>
+  <div class="pill panel" id="pill" hidden></div>
+  <div class="landed" id="landed" aria-live="polite" hidden>
+    <img id="tiericon" alt=""><h2 id="tiername"></h2><p class="said" id="said"></p><p class="pts"><b id="pts"></b> · <span id="sank"></span></p><p class="line" id="tierline"></p>
+  </div>
+
+  <div class="dock" id="dock">
+    <p class="note" id="note" role="status"></p>
+    <form id="lockform">
+      <div class="field"><input id="password" type="password" aria-label="Password" placeholder="password…" autocomplete="current-password" required></div>
+      <button class="go" id="unlock">UNLOCK</button>
+    </form>
+    <div id="intro" hidden>
+      <details><summary>HOW TO PLAY</summary><ul><li>Every prompt is about me. Type one true answer.</li><li>The fewer people who'd know it, the deeper you sink.</li><li>A wrong guess costs you nothing but time.</li><li>Small typos are fine.</li></ul></details>
+      <button class="big" id="begin" type="button" style="width:100%">▼ BEGIN DESCENT ▼</button>
+    </div>
+    <form id="answerform" hidden>
+      <div class="timer" id="timer" aria-hidden="true">25</div>
+      <div class="field"><input id="answer" aria-label="Your answer" placeholder="type one answer…" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80"><div class="fuse" id="fuse"></div></div>
+      <button class="go">DIVE</button>
+    </form>
+    <button class="big next" id="next" type="button" hidden></button>
+  </div>
+
+  <div class="results" id="results" hidden><div>
+    <header><strong>LUCRILLION</strong><span class="label">Dive complete</span></header>
+    <div class="total"><span id="total" style="font-size:inherit;color:inherit"></span><span id="totaldepth"></span></div>
+    <p class="verdict" id="verdict"></p>
+    <p class="rule label">Dive log</p>
+    <div class="log" id="log" aria-hidden="true"></div>
+    <ul class="rows" id="rows"></ul>
+    <p class="missed" id="missed"></p>
+    <p class="rule label">How well you know me</p>
+    <ul class="rows rank" id="ranks"></ul>
+    <div class="ends"><button class="go" id="copy" type="button">COPY RESULT</button><button class="again" id="again" type="button">AGAIN</button></div>
+  </div></div>
+</div>
+
+<script src="core.js"></script>
+<script src="vault.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const SECONDS = 25, METRES_PER_POINT = 10, PX_PER_METRE = 2;
+
+/* ---------- pixel art ---------- */
+function sprite(rows, colours) {
+  const c = document.createElement('canvas');
+  c.width = Math.max(...rows.map(r => r.length)); c.height = rows.length;
+  const g = c.getContext('2d');
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (colours[ch]) { g.fillStyle = colours[ch]; g.fillRect(x, y, 1, 1); } }));
+  return c;
+}
+const KRILL = [
+  '...........a..........', '............aa.....a..', '..............a...a...', '......dddd.....a.a....', '....ddbbbbdd...aa.....', '...dbbdbbbdbbbbb......', '..dbbdbbbdbbbbbbb.....', '..dbdbbbdbbbbkkbbbb...',
+  '.dbbd..bbbbbbkkbb.....', '.dbb...a.abbbbbb......', '.dbb...a.a.a.a........', '..dbb..a.a.a.a........', '..ddbb..a.a.a.........', 'aa.dbb................', '.aaabb................', 'aaaa..................', '..aa..................'];
+const krill = sprite(KRILL, { a:'#ff9db9', b:'#ff3d64', d:'#b81645', k:'#1a0510' });
+const TIERS = {
+  0: { name:'NOTHING LANDED', colour:'#8296bd', emoji:'⬛', line:'The clock beat you to it.',
+    art:['............','..aa....aa..','..aaa..aaa..','...aaaaaa...','....aaaa....','....aaaa....','...aaaaaa...','..aaa..aaa..','..aa....aa..','............'] },
+  10: { name:'PLANKTON', colour:'#a9bcdc', emoji:'🫧', line:"Anyone who's met me knows that one.",
+    art:['...aaaa.....','..a....a....','.a.bb...a...','.a.b....a...','.a......a...','..a....a.aa.','...aaaa.a..a','........a..a','..aa.....aa.','.a..a.......','.a..a.......','..aa........'] },
+  15: { name:'TOO CLEVER', colour:'#ff9f43', emoji:'💡', line:"You thought that was a deep cut. It wasn't.",
+    art:['....aaaa....','..aabbbbaa..','.aabbbbbbaa.','.abbaabbbba.','.abbbaabbba.','.abbbbabbba.','..abbbbbba..','...abbbba...','....aaaa....','....cccc....','....cccc....','.....cc.....'] },
+  30: { name:'SCHOOLER', colour:'#4de3ff', emoji:'🐟', line:'Swimming with the people who know me.',
+    art:['............','.....aaa....','a...aaaaaa..','aa.aabbbaaa.','aaaabbbbaka.','aaaabbbbaaaa','aa.aabbbaaa.','a...aaaaaa..','.....aa.....','............'] },
+  60: { name:'RARE', colour:'#ff6b6b', emoji:'🦑', line:"Okay, you've been paying attention.",
+    art:['.....aa.....','....aaaa....','...aabbaa...','..aaabbaaa..','...aabbaa...','...aaaaaa...','...akaaka...','...aaaaaa...','..a.a..a.a..','.a..a..a..a.','.a.a....a.a.','..a.a..a.a..'] },
+  85: { name:'DEEP CUT', colour:'#b094ff', emoji:'🔦', line:'Almost nobody gets that one.',
+    art:['...cccc.....','..c....c....','.yy....c....','.yy..aaaaa..','....aaaaaaa.','..aakaaaaaaa','.aaaaaaabaa.','.w.w.aabbaaa','...aaaaaaaa.','.w.w.aaaaa.a','..aaaaaaa...','....aaa.....'] },
+  100: { name:'ONE IN A LUCRILLION', colour:'#ffd166', emoji:'🦐', line:'How do you even know that?', art:KRILL },
+};
+for (const t of Object.values(TIERS)) {
+  t.sprite = sprite(t.art, t.art === KRILL ? { a:'#fff0b8', b:'#ffb92e', d:'#c9780c', k:'#2b1600' } : { a:t.colour, b:'#ffffff66', c:'#7a86a0', k:'#050a14', y:'#fff3a8', w:'#ffffff' });
+  // Square canvas so every icon keeps its shape at one CSS size.
+  const box = document.createElement('canvas'), side = box.width = box.height = Math.max(t.sprite.width, t.sprite.height);
+  box.getContext('2d').drawImage(t.sprite, (side - t.sprite.width) >> 1, (side - t.sprite.height) >> 1);
+  t.icon = box.toDataURL();
+}
+const RANKS = [[0, 10, 'Plankton. Have we met?'], [151, 30, 'Schooler. We wave in the hallway.'], [251, 60, 'Rare. Actual friend.'], [351, 85, 'Deep cut. You listen when I talk.'], [450, 100, 'One in a lucrillion. Are you me?']];
+const MARKERS = [[60, 'small talk'], [200, 'most sunlight stops here'], [332, 'scuba record: 332m'], [520, 'you have my number'], [760, 'inside jokes start here'], [1000, 'THE MIDNIGHT ZONE'], [1450, 'you know my order'], [1950, "you've met my playlists"], [2600, "you've seen me at 02:00"], [3200, 'you know the real story'],
+  [3800, 'the Titanic is down here'], [4000, 'THE ABYSSAL ZONE'], [4700, 'you could do my impression'], [5400, 'you have blackmail material'], [6000, 'THE HADAL ZONE'], [6500, 'you know too much'], [7000, 'the trench floor. are you me?']];
+
+const boat = sprite(['............f.....','..........fffm....','........fffffm....','.........ffffm....','.............m....','.............m....','.............m....','.............m....','..........hhhhhhh.','...........hwhwh..','...........hwhwh..','...........hhhhh......hhhh','.hh........hhhhh.....hhhh.','hhhhhhhhhhhhhhhhhhhhhhhh..','.hhhhhhhhhhhhhhhhhhhhhh...','..hhhhhhhhhhhhhhhhhhhh....','...hhhhhhhhhhhhhhhhhh.....'], { f:'#ff5d8f', m:'#10263a', h:'#10263a', w:'#5fa3ad' });
+const fish = sprite(['a...aaaaaa..','aa.aaaaaaaa.','aaaaaaaaaaaa','aa.aaaaaaaa.','a...aaaaaa..'], { a:'#061322' });
+const glowfish = sprite(['a...aaaa.c','aa.aaaaaa.','aaaaaaaaaa','aa.aaaaaa.','a...aaaa..'], { a:'#10233d', c:'#4de3ff' });
+function blob(width, height, inside, colour) {
+  const c = document.createElement('canvas'); c.width = width; c.height = height;
+  const g = c.getContext('2d');
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (inside(x, y)) { g.fillStyle = colour(x, y); g.fillRect(x, y, 1, 1); }
+  return c;
+}
+const cloud = puffs => blob(90, 24, (x, y) => puffs.some(([cx, cy, r]) => (x - cx) ** 2 / 3 + (y - cy) ** 2 < r * r) && y < 21, (x, y) => y > 15 ? '#d7e9f4' : '#fbfeff');
+const clouds = [cloud([[14, 19, 5], [32, 13, 10], [48, 15, 9], [70, 19, 6]]), cloud([[20, 18, 6], [40, 12, 9], [60, 17, 7]])];
+const sun = blob(32, 32, (x, y) => (x - 15.5) ** 2 + (y - 15.5) ** 2 < 230, () => '#ffe08a');
+const kelp = blob(26, 72, (x, y) => {
+  const stem = 13 + Math.round(Math.sin(y / 9) * 2), reach = Math.abs(x - stem), stagger = x < stem ? 4 : 0;
+  return y > 2 && (reach < 1 || (reach < Math.min(9, 2 + y / 5) && (y + reach + stagger) % 8 < 3));
+}, () => '#061a2e');
+
+/* ---------- scene ---------- */
+const root = $('root'), sea = $('sea'), g = sea.getContext('2d');
+let W, H;
+function resize() {
+  const v = window.visualViewport;
+  // iOS keeps the page full height behind its keyboard, which would hide the answer box.
+  root.style.height = (v ? v.height * v.scale : innerHeight) + 'px'; scrollTo(0, 0);
+  const d = Math.min(devicePixelRatio || 1, 2);
+  W = root.clientWidth; H = root.clientHeight; sea.width = W * d; sea.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+}
+addEventListener('resize', resize); window.visualViewport?.addEventListener('resize', resize); resize();
+
+const WATER = [[0, 28, 88, 132], [120, 20, 66, 106], [400, 13, 46, 82], [1000, 8, 28, 56], [2500, 6, 17, 38], [4500, 4, 10, 24], [7000, 2, 5, 12]];
+function water(m) {
+  const i = Math.max(0, WATER.findLastIndex(s => s[0] <= m)), a = WATER[i], b = WATER[i + 1] ?? a, k = b === a ? 0 : (Math.max(0, m) - a[0]) / (b[0] - a[0]);
+  return `rgb(${[1, 2, 3].map(n => Math.round(a[n] + (b[n] - a[n]) * k))})`;
+}
+const rnd = (a, b) => a + Math.random() * (b - a);
+const school = Array.from({ length: 11 }, () => ({ x: Math.random(), y: rnd(.12, .85), v: rnd(.008, .025) * (Math.random() < .6 ? 1 : -1), s: Math.random() < .2 ? 3 : 2 }));
+const motes = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), s: rnd(1, 2.4), v: rnd(.004, .015) }));
+let bubbles = [];
+const view = { depth: 0, cam: 0, anchor: .55, x: 0, y: 0 };
+let phase = 'lock', sink = null;
+const put = (img, x, y, scale, flip) => { g.save(); g.translate(Math.round(x), Math.round(y)); if (flip) g.scale(-1, 1); g.imageSmoothingEnabled = false; g.drawImage(img, -img.width * scale / 2, -img.height * scale / 2, img.width * scale, img.height * scale); g.restore(); };
+function text(s, x, y, size, colour, align = 'left') { g.font = `${size}px VT323, monospace`; g.fillStyle = colour; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(s, x, y); }
+
+function draw(t, dt) {
+  const ease = 1 - Math.exp(-dt * (calm ? 60 : 5)), want = { lock: .55, intro: .55, prompt: innerWidth < 600 ? .2 : .24 }[phase] ?? .38;
+  view.anchor += (want - view.anchor) * ease; view.cam += (view.depth - view.cam) * (sink ? 1 : ease);
+  const sy = m => H * view.anchor + (m - view.cam) * PX_PER_METRE, top = sy(0), small = W < 600, move = calm ? 0 : t;
+
+  g.clearRect(0, 0, W, H);
+  if (top > -20) {
+    const sky = g.createLinearGradient(0, top - 480, 0, top); sky.addColorStop(0, '#8fd0ea'); sky.addColorStop(1, '#eaf7fb');
+    g.fillStyle = sky; g.fillRect(0, 0, W, top + 12);
+    const sx = W * .84, glow = g.createRadialGradient(sx, top - 430, 30, sx, top - 430, 130); glow.addColorStop(0, '#ffe08acc'); glow.addColorStop(1, '#ffe08a00');
+    g.fillStyle = glow; g.fillRect(sx - 130, top - 560, 260, 260); put(sun, sx, top - 430, 4);
+    [[.26, 420, 0, 5], [.63, 430, 1, 3], [.02, 300, 1, 4], [.97, 290, 0, 4], [.46, 300, 1, 4]].forEach(([x, up, n, s]) => { const span = W + 460; put(clouds[n], ((x * W + move * 3 + 230) % span) - 230, top - up, small ? s * .6 : s); });
+    put(boat, small ? W * .3 : W / 2 - 256, top - (small ? 23 : 47) + Math.sin(move * 1.3) * 2, small ? 2.5 : 5);
+  }
+  const from = Math.max(0, top), deep = g.createLinearGradient(0, from, 0, H);
+  for (let i = 0; i <= 5; i++) deep.addColorStop(i / 5, water((from + (H - from) * i / 5 - top) / PX_PER_METRE));
+  g.fillStyle = deep; g.beginPath(); g.moveTo(0, H);
+  for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, Math.max(-10, top + Math.sin(x / 140 + move) * 4 + Math.sin(x / 57 - move * .7) * 1.5));
+  g.lineTo(W, H); g.fill();
+
+  const light = Math.max(0, 1 - view.cam / 450);
+  if (light) {
+    g.fillStyle = `rgba(160,215,240,${.05 * light})`;
+    [.3, .42, .72, .84].forEach((x, i) => { const lean = i < 2 ? -1 : 1, a = x * W + Math.sin(move * .3 + i) * 12; g.beginPath(); g.moveTo(a, from); g.lineTo(a + 50, from); g.lineTo(a + 60 + lean * W * .13, H); g.lineTo(a - 50 + lean * W * .13, H); g.fill(); });
+    g.globalAlpha = light;
+    [[.05, 6], [.12, 4], [.9, 4], [.97, 6]].forEach(([x, s]) => put(kelp, x * W + Math.sin(move * .6 + x * 9) * 3, H - kelp.height * s / 2 + 30 + view.cam * .5, small ? s * .6 : s));
+    g.globalAlpha = 1;
+  }
+  for (const p of motes) { p.y = (p.y - p.v * dt * !calm + 1) % 1; const y = p.y * H; if (y > top + 8) { g.fillStyle = '#a9d4ee66'; g.fillRect(p.x * W, y, p.s, p.s); } }
+  for (const f of school) { f.x = (f.x + f.v * dt * !calm + 1.1) % 1.1; const y = f.y * H; if (y > top + 24) put(view.cam > 900 ? glowfish : fish, (f.x - .05) * W, y, f.s, f.v < 0); }
+
+  // Ruler and depth notes
+  const rx = small ? W - 14 : W / 2 + 446;
+  if (phase !== 'done') {
+    g.fillStyle = '#7d93b899'; g.fillRect(rx, Math.max(0, top), 2, H);
+    for (let m = Math.max(0, Math.floor((view.cam - H * view.anchor / 2) / 10) * 10); sy(m) < H; m += 10) {
+      const y = sy(m), big = m % 100 === 0; g.fillStyle = '#7d93b899'; g.fillRect(rx - (big ? 16 : m % 50 ? 5 : 10), y, big ? 16 : 10, big ? 2 : 1);
+      if (big && (phase === 'lock' || phase === 'intro' || Math.abs(m - view.depth) > 8)) text(m ? `-${m}m` : '0m', rx - 22, y, 13, '#8fa5ca', 'right');
+    }
+    if (phase !== 'lock' && phase !== 'intro') { const y = sy(view.depth); g.fillStyle = '#ff5d8f'; g.fillRect(rx - 20, y - 1, 26, 2); g.beginPath(); g.moveTo(rx + 2, y); g.lineTo(rx + 11, y - 5); g.lineTo(rx + 11, y + 5); g.fill(); if (!small) text('YOU', rx - 26, y, 14, '#ff5d8f', 'right'); }
+    if (phase === 'sink' || phase === 'landed') MARKERS.forEach(([m, s], i) => {
+      const y = sy(m); if (y < 80 || y > H) return;
+      const zone = s === s.toUpperCase(), left = i % 2 === 0, x = left ? (small ? 12 : W / 2 - 380) : (small ? W - 70 : W / 2 + 330);
+      text(s, x, y, zone ? 22 : 17, zone ? '#4de3ff' : '#8fa5ca', left ? 'left' : 'right');
+    });
+  }
+  // Tier lines are measured from where this dive began
+  if (sink) for (const points of Core.POINTS) {
+    const y = sy(sink.from + points * METRES_PER_POINT); if (y < 60 || y > H + 20) continue;
+    const passed = view.depth >= sink.from + points * METRES_PER_POINT - 1, right = small ? W - 66 : W / 2 + 388;
+    g.globalAlpha = passed ? 1 : .6; g.strokeStyle = passed ? TIERS[points].colour : '#7d93b8'; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(small ? 0 : W / 2 - 430, y); g.lineTo(small ? W - 60 : W / 2 + 390, y); g.stroke(); g.setLineDash([]);
+    text(`${TIERS[points].name} · ${points}`, right, y - 10, 16, passed ? TIERS[points].colour : '#a9bcdc', 'right'); g.globalAlpha = 1;
+  }
+
+  if (sink && !calm && Math.random() < .6) bubbles.push({ x: W / 2 + rnd(-50, 50), y: H * .38 - 10, r: rnd(2, 5), v: rnd(60, 160) });
+  bubbles = bubbles.filter(b => (b.y -= b.v * dt) > Math.max(top, -10));
+  g.strokeStyle = '#a9d4eeb3'; for (const b of bubbles) { g.beginPath(); g.arc(b.x + Math.sin(b.y / 14) * 3, b.y, b.r, 0, 7); g.stroke(); }
+
+  const home = sink ? [W / 2 + (small ? 70 : 86), H * .38 - 26] : [W * (small ? .2 : .24) + Math.sin(move * .5) * 46, H * (phase === 'landed' ? .66 : .66) + Math.cos(move * .8) * 22];
+  view.x += (home[0] - view.x) * ease * .6; view.y += (home[1] - view.y) * ease * .6;
+  if (phase !== 'done' && view.y > top) {
+    const glow = g.createRadialGradient(view.x, view.y, 4, view.x, view.y, 60); glow.addColorStop(0, '#ff5d8f33'); glow.addColorStop(1, '#ff5d8f00'); g.fillStyle = glow; g.fillRect(view.x - 60, view.y - 60, 120, 120);
+    put(krill, view.x, view.y, small ? 2 : 2.5, !sink && Math.cos(move * .5) < 0);
+  }
+}
+
+/* ---------- sound ---------- */
+let audio, muted = false;
+function beep(...notes) {
+  if (muted) return;
+  audio ??= new AudioContext();
+  notes.forEach((hz, i) => {
+    const at = audio.currentTime + i * .09, o = audio.createOscillator(), v = audio.createGain();
+    o.type = 'square'; o.frequency.value = hz; v.gain.setValueAtTime(.04, at); v.gain.exponentialRampToValueAtTime(.0001, at + .12);
+    o.connect(v).connect(audio.destination); o.start(at); o.stop(at + .13);
+  });
+}
+$('mute').onclick = () => { muted = !muted; $('mute').setAttribute('aria-pressed', muted); $('mute').style.opacity = muted ? .45 : 1; $('mute').style.textDecoration = muted ? 'line-through' : ''; };
+
+/* ---------- game ---------- */
+let game, round, dives, missed, deadline, lastTick;
+const score = () => dives.reduce((sum, d) => sum + d.points, 0);
+const SHOWS = { lock: ['title', 'dock', 'lockform'], intro: ['title', 'dock', 'intro'], prompt: ['hud', 'card', 'dock', 'answerform'], sink: ['hud', 'pill'], landed: ['hud', 'landed', 'dock', 'next'], done: ['results'] };
+function show(name) {
+  phase = name; $('note').textContent = '';
+  for (const id of new Set(Object.values(SHOWS).flat())) $(id).hidden = !SHOWS[name].includes(id);
+  $('mute').hidden = name === 'done';
+}
+function hud() {
+  $('score').textContent = score(); $('count').textContent = `PROMPT ${round + 1} OF 7`; $('chips').replaceChildren(...game.prompts.map((_, i) => {
+    const chip = document.createElement('i'); if (dives[i]) chip.style.background = TIERS[dives[i].points].colour; else if (i === round) chip.className = 'now'; return chip;
+  }));
+}
+function start() { round = 0; dives = []; missed = []; view.depth = view.cam = 0; ask(); }
+function ask() {
+  show('prompt'); hud();
+  $('cardcount').textContent = `Prompt ${round + 1} of 7`; $('question').textContent = game.prompts[round].prompt;
+  $('answer').value = ''; $('answer').focus();
+  deadline = performance.now() + SECONDS * 1000; lastTick = SECONDS;
+}
+function clock(now) {
+  const left = Math.max(0, (deadline - now) / 1000), whole = Math.ceil(left);
+  $('timer').textContent = whole; $('fuse').style.transform = `scaleX(${left / SECONDS})`; $('answerform').classList.toggle('hot', left <= 5);
+  if (whole < lastTick) { lastTick = whole; if (whole && whole <= 5) beep(440); }
+  if (!left) land({ points: 0, name: '' });
+}
+$('answerform').onsubmit = e => {
+  e.preventDefault();
+  const guess = $('answer').value.trim();
+  if (phase !== 'prompt' || !guess) return;
+  const hit = Core.findAnswer(game.prompts[round], guess);
+  if (!hit) {
+    missed.push(guess); $('note').textContent = `"${guess}" isn't on my list. Keep going!`; $('answer').value = ''; beep(160, 120);
+    $('answer').classList.remove('shake'); void $('answer').offsetWidth; $('answer').classList.add('shake'); return;
+  }
+  show('sink'); $('pill').textContent = `“${hit.name}” ▼`; beep(520, 390, 290);
+  sink = { hit, from: view.depth, began: performance.now(), lasts: calm ? 300 : 1500 + hit.points * 26 };
+};
+function land(hit) {
+  sink = null; dives.push({ ...hit, question: game.prompts[round].prompt });
+  const tier = TIERS[hit.points];
+  $('landed').style.setProperty('--tier', tier.colour); $('tiericon').src = tier.icon; $('tiername').textContent = tier.name; $('said').textContent = hit.name ? `“${hit.name}”` : '';
+  $('pts').textContent = `+${hit.points} PTS`; $('sank').textContent = `sink ${(hit.points * METRES_PER_POINT).toLocaleString('en')}m`; $('tierline').textContent = tier.line;
+  $('next').textContent = round === 6 ? 'SEE DIVE LOG ▼' : 'DESCEND ▼';
+  show('landed'); hud(); $('next').focus();
+  if (hit.points === 100) beep(523, 659, 784, 1047, 1319); else if (hit.points) beep(392, 523 + hit.points * 3); else beep(200, 150, 110);
+}
+$('next').onclick = () => { if (round === 6) finish(); else { round++; ask(); } };
+$('begin').onclick = start; $('again').onclick = start;
+
+const make = (tag, className, content) => { const e = document.createElement(tag); if (className) e.className = className; if (content != null) e.textContent = content; return e; };
+function finish() {
+  show('done'); const total = score(), rank = RANKS.findLast(r => total >= r[0]);
+  $('results').scrollTop = 0; $('total').textContent = total; $('totaldepth').textContent = `-${(total * METRES_PER_POINT).toLocaleString('en')}m`; $('verdict').textContent = rank[2];
+  const axis = make('div', 'axis'); axis.append(...[0, -25, -50, -75, -100].map(n => make('span', '', n)));
+  $('log').replaceChildren(axis, ...dives.map((d, i) => {
+    const col = make('div'), rope = make('div', 'rope'), img = new Image(); col.style.setProperty('--tier', TIERS[d.points].colour);
+    rope.style.height = img.style.top = d.points + '%'; img.src = TIERS[d.points].icon; img.alt = ''; col.append(rope, img, make('small', '', i + 1)); return col;
+  }));
+  $('rows').replaceChildren(...dives.map(d => { const li = make('li'), left = make('span'); li.style.setProperty('--tier', TIERS[d.points].colour); left.append(make('small', '', d.question), d.name || '(nothing)'); li.append(left, make('b', '', `+${d.points}`)); return li; }));
+  $('missed').textContent = missed.length ? `Not on my list: ${missed.join(', ')}. If one of these is true, tell me.` : '';
+  $('ranks').replaceChildren(...RANKS.map((r, i) => { const li = make('li', r === rank ? 'me' : ''), img = new Image(); li.style.setProperty('--tier', TIERS[r[1]].colour); img.src = TIERS[r[1]].icon; img.alt = ''; li.append(img, make('b', '', RANKS[i + 1] ? `${r[0]}-${RANKS[i + 1][0] - 1}` : `${r[0]}+`), make('span', '', r[2])); return li; }));
+  $('copy').textContent = 'COPY RESULT'; $('copy').focus({ preventScroll: true });
+}
+$('copy').onclick = async () => {
+  const total = score(), line = `LUCRILLION ${total}/700 (-${(total * METRES_PER_POINT).toLocaleString('en')}m)\n${dives.map(d => TIERS[d.points].emoji).join('')}\n${$('verdict').textContent}`;
+  try { await navigator.clipboard.writeText(line); $('copy').textContent = 'COPIED'; } catch { prompt('Copy your result:', line); }
+};
+
+$('lockform').onsubmit = async e => {
+  e.preventDefault(); $('unlock').disabled = true; $('note').textContent = 'opening the hatch…';
+  try { game = await Core.unlock(VAULT, $('password').value.trim()); $('password').value = ''; show('intro'); $('begin').focus(); }
+  catch { $('note').textContent = "That's not it. Ask me for the password."; $('password').select(); beep(160, 120); }
+  $('unlock').disabled = false;
+};
+
+let before = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - before) / 1000); before = now;
+  if (phase === 'prompt') clock(now);
+  if (sink) {
+    const k = Math.min(1, Math.max(0, now - sink.began) / sink.lasts), smooth = k < .5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2;
+    view.depth = sink.from + sink.hit.points * METRES_PER_POINT * smooth; $('depth').textContent = Math.round(view.depth).toLocaleString('en') + 'm';
+    if (k === 1) land(sink.hit);
+  } else $('depth').textContent = Math.round(view.depth).toLocaleString('en') + 'm';
+  root.toggleAttribute('data-deep', view.cam > 170);
+  draw(now / 1000, dt); requestAnimationFrame(frame);
+}
+show('lock'); $('password').focus(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
