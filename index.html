@@ -412,7 +412,7 @@ $('copy').onclick = async () => {
 
 $('lockform').onsubmit = async e => {
   e.preventDefault(); $('unlock').disabled = true; $('note').textContent = 'opening the hatch…';
-  try { game = await Core.unlock(VAULT, $('password').value.trim()); $('password').value = ''; show('intro'); $('begin').focus(); }
+  try { game = await Promise.any(VAULT.map(v => Core.unlock(v, $('password').value.trim()))); $('password').value = ''; show('intro'); $('begin').focus(); }
   catch { $('note').textContent = "That's not it. Ask me for the password."; $('password').select(); beep(160, 120); }
   $('unlock').disabled = false;
 };
