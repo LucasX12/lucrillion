@@ -26,7 +26,7 @@
   }
 
   const clean = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-    .replace(/&/g, ' and ').replace(/\$/g, 's').replace(/¥/g, 'y').replace(/^\s*(the|an?)\s+/, '').replace(/[^\p{L}\p{N}]/gu, '');
+    .replace(/&/g, ' and ').replace(/\$/g, 's').replace(/¥/g, 'y').replace(/÷/g, 'divide').replace(/=/g, 'equals').replace(/^\s*(the|an?)\s+/, '').replace(/[^\p{L}\p{N}]/gu, '');
 
   function distance(a, b) {
     let row = Array.from({ length: b.length + 1 }, (_, i) => i), before;
